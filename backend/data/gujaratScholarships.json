@@ -1,0 +1,167 @@
+[
+  {
+    "id": "mysy_gujarat",
+    "name": "Mukhyamantri Yuva Swavalamban Yojana (MYSY)",
+    "authority": "Education Department, Government of Gujarat",
+    "officialUrl": "https://mysy.gujarat.gov.in/",
+    "sourceUrls": [
+      "https://mysy.gujarat.gov.in/",
+      "https://www.myscheme.gov.in/"
+    ],
+    "lastVerified": "2026-12-17",
+    "rules": {
+      "requiresGujaratDomicile": true,
+      "allowedCategories": ["General / Open", "EWS", "SEBC / OBC", "SC", "ST"],
+      "allowedGenders": ["Female", "Male", "Other"],
+      "allowedCourseLevels": ["Diploma", "Undergraduate Degree", "Diploma-to-Degree (D2D)"],
+      "requiresTechnicalAicte": false,
+      "maxAnnualIncomeInr": 600000,
+      "minClass12Percentile": 80,
+      "minClass10Percentile": 80,
+      "minDiplomaPercent": 65
+    },
+    "requiredDocuments": [
+      "Gujarat Domicile / Residence Proof",
+      "Family Income Certificate (issued by Mamlatdar / Talati)",
+      "Class 10th & Class 12th Mark Sheets (or Diploma Mark Sheets for D2D)",
+      "College Admission Letter & Official Fee Receipt",
+      "Aadhaar-seeded Bank Passbook / Cancelled Cheque",
+      "Self-Declaration / Non-IT Return Declaration (if applicable)",
+      "Hostel Admission Letter & Fee Receipt (only if claiming hostel grant)"
+    ],
+    "unavailableInfo": [
+      "Current academic session opening/closing deadlines are not fixed year-round — check mysy.gujarat.gov.in.",
+      "Admission must be through recognized merit/centralized admission (not NRI or Management quota); verify your seat type manually."
+    ]
+  },
+  {
+    "id": "cmss_gujarat",
+    "name": "Chief Minister Scholarship Scheme (CMSS)",
+    "authority": "Education Department, Government of Gujarat",
+    "officialUrl": "https://scholarships.gujarat.gov.in/",
+    "sourceUrls": [
+      "https://scholarships.gujarat.gov.in/",
+      "https://www.myscheme.gov.in/"
+    ],
+    "lastVerified": "2026-12-17",
+    "rules": {
+      "requiresGujaratDomicile": true,
+      "allowedCategories": ["General / Open", "EWS", "SEBC / OBC", "SC", "ST"],
+      "allowedGenders": ["Female", "Male", "Other"],
+      "allowedCourseLevels": ["Diploma", "Undergraduate Degree", "Diploma-to-Degree (D2D)", "Postgraduate"],
+      "requiresTechnicalAicte": false,
+      "maxAnnualIncomeInr": 450000,
+      "minClass12Percentile": null,
+      "minClass10Percentile": null,
+      "minDiplomaPercent": null
+    },
+    "requiredDocuments": [
+      "Gujarat Domicile / Residence Proof",
+      "Annual Family Income Certificate (<= Rs. 4,50,000)",
+      "Class 10th / 12th or Diploma Mark Sheets",
+      "College Admission Proof & Fee Receipt",
+      "Student Bank Passbook Copy",
+      "Supporting Category / Special Need Certificate (if applying under reserved/priority guidelines)"
+    ],
+    "unavailableInfo": [
+      "Selection depends on state merit list (~2,500 seats) and specific scheme guidelines (e.g., orphans, children of widows, or economically weaker categories) — exact current-year cutoffs and deadlines are unavailable here; check scholarships.gujarat.gov.in."
+    ]
+  },
+  {
+    "id": "digital_gujarat_post_matric",
+    "name": "Digital Gujarat Post-Matric Scholarship (SC / ST / SEBC-OBC)",
+    "authority": "Social Justice & Empowerment / Tribal Development Dept., Gujarat",
+    "officialUrl": "https://www.digitalgujarat.gov.in/",
+    "sourceUrls": [
+      "https://www.digitalgujarat.gov.in/"
+    ],
+    "lastVerified": "2026-12-17",
+    "rules": {
+      "requiresGujaratDomicile": true,
+      "allowedCategories": ["SC", "ST", "SEBC / OBC"],
+      "allowedGenders": ["Female", "Male", "Other"],
+      "allowedCourseLevels": ["Diploma", "Undergraduate Degree", "Diploma-to-Degree (D2D)", "Postgraduate"],
+      "requiresTechnicalAicte": false,
+      "maxAnnualIncomeInr": 250000,
+      "minClass12Percentile": null,
+      "minClass10Percentile": null,
+      "minDiplomaPercent": null
+    },
+    "requiredDocuments": [
+      "Valid Gujarat Caste Certificate (SC / ST / SEBC-OBC)",
+      "Family Income Certificate (issued by competent authority)",
+      "Gujarat Domicile / Residence Proof",
+      "Previous Academic Year Mark Sheet",
+      "College Bonafide Certificate & Fee Structure / Receipt",
+      "Aadhaar-seeded Bank Account Details"
+    ],
+    "unavailableInfo": [
+      "Standard GoI/State Post-Matric ceiling is Rs. 2,50,000, but certain SC/ST girl-student or professional sub-schemes allow higher slabs (up to Rs. 6,00,000 or fee exceptions). Exact sub-scheme codes and live deadlines are unavailable — check your profile on digitalgujarat.gov.in."
+    ]
+  },
+  {
+    "id": "pm_usp_csss",
+    "name": "PM-USP Central Sector Scheme of Scholarship (CSSS)",
+    "authority": "Department of Higher Education, Ministry of Education (NSP)",
+    "officialUrl": "https://scholarships.gov.in/",
+    "sourceUrls": [
+      "https://scholarships.gov.in/"
+    ],
+    "lastVerified": "2026-12-17",
+    "rules": {
+      "requiresGujaratDomicile": false,
+      "allowedCategories": ["General / Open", "EWS", "SEBC / OBC", "SC", "ST"],
+      "allowedGenders": ["Female", "Male", "Other"],
+      "allowedCourseLevels": ["Undergraduate Degree", "Postgraduate"],
+      "requiresTechnicalAicte": false,
+      "maxAnnualIncomeInr": 450000,
+      "minClass12Percentile": 80,
+      "minClass10Percentile": null,
+      "minDiplomaPercent": null
+    },
+    "requiredDocuments": [
+      "Class 12th Board Mark Sheet (proving above 80th percentile in stream)",
+      "Family Income Certificate (<= Rs. 4,50,000 per annum)",
+      "College / University Regular Course Bonafide Verification",
+      "Aadhaar-linked Bank Account Details",
+      "OTR (One Time Registration) on National Scholarship Portal"
+    ],
+    "unavailableInfo": [
+      "Fresh applications require regular (non-diploma, non-correspondence) degree admission and NSP state quota merit selection. Current academic session deadlines are unavailable — check scholarships.gov.in."
+    ]
+  },
+  {
+    "id": "aicte_pragati",
+    "name": "AICTE Pragati Scholarship Scheme for Girl Students",
+    "authority": "All India Council for Technical Education (via NSP)",
+    "officialUrl": "https://scholarships.gov.in/",
+    "sourceUrls": [
+      "https://scholarships.gov.in/",
+      "https://www.aicte-india.org/"
+    ],
+    "lastVerified": "2026-12-17",
+    "rules": {
+      "requiresGujaratDomicile": false,
+      "allowedCategories": ["General / Open", "EWS", "SEBC / OBC", "SC", "ST"],
+      "allowedGenders": ["Female"],
+      "allowedCourseLevels": ["Diploma", "Undergraduate Degree", "Diploma-to-Degree (D2D)"],
+      "requiresTechnicalAicte": true,
+      "allowedAcademicYears": ["1st Year (Fresh)", "2nd Year (Lateral Entry)"],
+      "maxAnnualIncomeInr": 800000,
+      "minClass12Percentile": null,
+      "minClass10Percentile": null,
+      "minDiplomaPercent": null
+    },
+    "requiredDocuments": [
+      "Class 10th / 12th Mark Sheets",
+      "Family Income Certificate (<= Rs. 8,00,000 per annum)",
+      "Admission Letter in AICTE-Approved Technical Degree / Diploma Institute",
+      "Tuition Fee Receipt & College Bonafide Certificate",
+      "Declaration confirming up to 2 girl children in family and no other govt scholarship",
+      "Aadhaar-seeded Bank Account Details"
+    ],
+    "unavailableInfo": [
+      "Limited to a maximum of two girl children per family and only AICTE-approved technical courses (not general BA/BCom/BSc). Current academic cycle deadlines are unavailable — verify on scholarships.gov.in."
+    ]
+  }
+]

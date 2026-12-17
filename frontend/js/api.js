@@ -86,11 +86,21 @@
     return parseResponse(res);
   }
 
+  async function checkScholarshipEligibility(profile) {
+    const res = await fetch('/api/eligibility-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile),
+    });
+    return parseResponse(res);
+  }
+
   global.FormSaathiAPI = {
     checkHealth,
     analyzeDocument,
     sendChatMessage,
     localizeAnalysis,
     checkDocumentMismatches,
+    checkScholarshipEligibility,
   };
 })(window);

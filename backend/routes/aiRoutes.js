@@ -17,6 +17,10 @@ const {
   localizeAnalysis,
   detectDocumentMismatches,
 } = require('../services/geminiService');
+const {
+  getScholarships,
+  evaluateEligibility,
+} = require('../services/eligibilityService');
 
 const router = express.Router();
 
@@ -202,6 +206,59 @@ router.post('/mismatch-check', uploadMultipleDocuments, async (req, res) => {
   } finally {
     // Never keep uploaded user documents permanently on the server.
     await removeTempFiles(uploadedFiles);
+  }
+});
+
+router.get('/scholarships', (_req, res) => {
+  try {
+    return res.json({ scholarships: getScholarships() });
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message || 'Unable to load scholarship rules.',
+    });
+  }
+});
+
+router.post('/eligibility-check', (req, res) => {
+  const profile = req.body;
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    return res.status(400).json({
+      error: 'Valid student profile object is required.',
+    });
+  }
+
+  for (const field of ['class12Percentile', 'class10Percentile', 'diplomaPercentage']) {
+    const val = profile[field];
+    if (val !== undefined && val !== null && val !== '') {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return res.status(400).json({
+          error: `${field} must be a number between 0 and 100.`,
+        });
+      }
+    }
+  }
+
+  if (
+    profile.annualFamilyIncome !== undefined &&
+    profile.annualFamilyIncome !== null &&
+    profile.annualFamilyIncome !== ''
+  ) {
+    const inc = Number(profile.annualFamilyIncome);
+    if (!Number.isFinite(inc) || inc < 0) {
+      return res.status(400).json({
+        error: 'annualFamilyIncome must be a valid non-negative number.',
+      });
+    }
+  }
+
+  try {
+    const report = evaluateEligibility(profile);
+    return res.json(report);
+  } catch (error) {
+    return res.status(500).json({
+      error: error.message || 'Failed to evaluate scholarship eligibility.',
+    });
   }
 });
 

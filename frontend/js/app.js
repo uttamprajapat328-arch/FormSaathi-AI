@@ -79,6 +79,8 @@
       'dashboard',
       'upload',
       'mismatch',
+      'eligibility',
+      'readiness',
       'assistant',
       'checklist',
       'applications',
@@ -136,6 +138,10 @@
       }
     } else if (state.currentView === 'mismatch') {
       renderMismatchView();
+    } else if (state.currentView === 'eligibility') {
+      renderEligibilityView();
+    } else if (state.currentView === 'readiness') {
+      renderReadinessView();
     } else if (state.currentView === 'assistant') {
       renderAssistantView();
     } else if (state.currentView === 'checklist') {
@@ -1503,6 +1509,524 @@
     });
   }
 
+  // Phase 4: Scholarship Eligibility Checker
+  function renderEligibilityResults(report) {
+    const container = $('#eligibility-results');
+    container.innerHTML = '';
+    if (!report || !Array.isArray(report.results)) {
+      return;
+    }
+
+    const summaryCard = el('div', 'card analysis-section');
+    summaryCard.appendChild(el('h3', '', 'Eligibility Check Summary'));
+    summaryCard.appendChild(
+      el(
+        'p',
+        '',
+        report.disclaimer ||
+          'Deterministic rule check based on official guidelines. Always verify live deadlines on official portals.'
+      )
+    );
+    const summaryRow = el('div', 'elig-summary-row');
+    summaryRow.appendChild(
+      el(
+        'span',
+        'status-badge complete',
+        `Likely Eligible: ${report.summary?.likelyEligible ?? 0}`
+      )
+    );
+    summaryRow.appendChild(
+      el(
+        'span',
+        'status-badge in-progress',
+        `Needs Verification: ${report.summary?.needsVerification ?? 0}`
+      )
+    );
+    summaryRow.appendChild(
+      el(
+        'span',
+        'status-badge draft',
+        `Likely Not Eligible: ${report.summary?.likelyNotEligible ?? 0}`
+      )
+    );
+    summaryCard.appendChild(summaryRow);
+    container.appendChild(summaryCard);
+
+    report.results.forEach((item) => {
+      const card = el('div', 'card analysis-section');
+      const top = el('div', 'mismatch-card-top');
+      const left = el('div');
+      left.appendChild(el('h3', '', item.name));
+      left.appendChild(el('div', 'app-card-meta', item.authority || ''));
+
+      let badgeClass = 'in-progress';
+      if (item.status === 'Likely Eligible') badgeClass = 'complete';
+      else if (item.status === 'Likely Not Eligible') badgeClass = 'draft';
+
+      top.appendChild(left);
+      top.appendChild(el('span', `status-badge ${badgeClass}`, item.status));
+      card.appendChild(top);
+
+      const listsGrid = el('div', 'elig-lists');
+
+      const addSubList = (title, entries, emptyText) => {
+        const sub = el('div', 'elig-subcard');
+        sub.appendChild(el('h4', '', title));
+        if (Array.isArray(entries) && entries.length > 0) {
+          const ul = el('ul');
+          entries.forEach((entry) => ul.appendChild(el('li', '', entry)));
+          sub.appendChild(ul);
+        } else {
+          const p = el('p', '', emptyText);
+          p.style.fontSize = '0.84rem';
+          p.style.marginBottom = '0';
+          sub.appendChild(p);
+        }
+        listsGrid.appendChild(sub);
+      };
+
+      addSubList('Matching Reasons', item.matchingReasons, 'None matched.');
+      addSubList('Unmet Conditions', item.unmetConditions, 'No unmet hard conditions.');
+      addSubList(
+        'Missing / Unavailable Information',
+        item.missingInformation,
+        'None missing.'
+      );
+      addSubList(
+        'Verified Required Documents',
+        item.requiredDocuments,
+        'Refer to official portal.'
+      );
+
+      card.appendChild(listsGrid);
+
+      const footer = el('div', 'official-link-row');
+      const link = document.createElement('a');
+      link.href = item.officialUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = `Official Portal: ${item.officialUrl}`;
+      footer.appendChild(link);
+      footer.appendChild(
+        el(
+          'span',
+          'app-card-meta',
+          `Rules last verified: ${item.lastVerified || '2026-12-17'}`
+        )
+      );
+      card.appendChild(footer);
+
+      container.appendChild(card);
+    });
+  }
+
+  function renderEligibilityView() {
+    const app = getActiveApplication();
+    $('#eligibility-error-box').hidden = true;
+    $('#eligibility-success-box').hidden = true;
+
+    if (app) {
+      $('#eligibility-app-subtitle').textContent = `Checking Gujarat scholarship rules for: ${app.name}`;
+    } else {
+      $('#eligibility-app-subtitle').textContent =
+        'Deterministic check against verified rules for Gujarat college students. No AI guesses are used.';
+    }
+
+    const p = app?.studentProfile;
+    if (p) {
+      $('#elig-domicile').value = p.stateOfDomicile || 'Gujarat';
+      $('#elig-course').value = p.courseLevel || 'Undergraduate Degree';
+      $('#elig-aicte').value = p.isTechnicalAicte || 'Not sure';
+      $('#elig-year').value = p.academicYear || '1st Year (Fresh)';
+      $('#elig-category').value = p.category || 'General / Open';
+      $('#elig-gender').value = p.gender || 'Female';
+      $('#elig-income').value = p.annualFamilyIncome ?? '';
+      $('#elig-12th').value = p.class12Percentile ?? '';
+      $('#elig-other-score').value =
+        p.courseLevel === 'Diploma'
+          ? p.class10Percentile ?? ''
+          : p.courseLevel === 'Diploma-to-Degree (D2D)'
+            ? p.diplomaPercentage ?? ''
+            : p.class10Percentile ?? '';
+    }
+
+    renderEligibilityResults(app?.eligibilityReport || null);
+  }
+
+  async function handleEligibilitySubmit(event) {
+    event.preventDefault();
+    const errBox = $('#eligibility-error-box');
+    const okBox = $('#eligibility-success-box');
+    errBox.hidden = true;
+    okBox.hidden = true;
+
+    const courseLevel = $('#elig-course').value;
+    const otherScoreRaw = $('#elig-other-score').value.trim();
+
+    const profile = {
+      stateOfDomicile: $('#elig-domicile').value,
+      courseLevel,
+      isTechnicalAicte: $('#elig-aicte').value,
+      academicYear: $('#elig-year').value,
+      category: $('#elig-category').value,
+      gender: $('#elig-gender').value,
+      annualFamilyIncome: $('#elig-income').value.trim(),
+      class12Percentile: $('#elig-12th').value.trim(),
+      class10Percentile: courseLevel === 'Diploma-to-Degree (D2D)' ? '' : otherScoreRaw,
+      diplomaPercentage: courseLevel === 'Diploma-to-Degree (D2D)' ? otherScoreRaw : '',
+    };
+
+    const btn = $('#eligibility-submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Checking Rules...';
+
+    try {
+      const report = await API.checkScholarshipEligibility(profile);
+      let app = getActiveApplication();
+      if (!app) {
+        app = {
+          id: Storage.createId('app'),
+          name: `Scholarship Eligibility (${profile.courseLevel})`,
+          category: 'Scholarship Forms',
+          language: state.activeChatLanguage || 'English',
+          createdAt: new Date().toISOString(),
+          analysis: null,
+          checklist: [],
+          chatHistory: [],
+        };
+      }
+      app.studentProfile = profile;
+      app.eligibilityReport = report;
+      Storage.saveApplication(app);
+      Storage.setActiveApplicationId(app.id);
+
+      renderSidebarActiveApp();
+      renderEligibilityResults(report);
+      okBox.textContent =
+        'Eligibility evaluated deterministically from verified official rules.';
+      okBox.hidden = false;
+    } catch (error) {
+      errBox.textContent =
+        error.message || 'Unable to check scholarship eligibility right now.';
+      errBox.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Check Scholarship Eligibility';
+    }
+  }
+
+  function handleClearEligibility() {
+    $('#eligibility-form').reset();
+    $('#eligibility-error-box').hidden = true;
+    $('#eligibility-success-box').hidden = true;
+    const app = getActiveApplication();
+    if (app) {
+      delete app.studentProfile;
+      delete app.eligibilityReport;
+      Storage.saveApplication(app);
+    }
+    renderEligibilityResults(null);
+  }
+
+  // Phase 5: Application Readiness Report
+  function computeReadinessData(app) {
+    const checklist = Array.isArray(app?.checklist) ? app.checklist : [];
+    const checklistTotal = checklist.length;
+    const checklistCompleted = checklist.filter((c) => Boolean(c.completed)).length;
+    const pendingChecklistItems = checklist.filter((c) => !c.completed);
+
+    const mismatches = Array.isArray(app?.mismatchReport?.mismatches)
+      ? app.mismatchReport.mismatches
+      : [];
+    const unresolvedMismatches = mismatches.filter((m) => !isIssueResolved(m));
+
+    const criteria = [
+      {
+        label: 'Application Form Uploaded & Analyzed',
+        done: Boolean(app?.analysis),
+        pointsEarned: app?.analysis ? 1 : 0,
+        pointsTotal: 1,
+        nav: 'upload',
+      },
+      {
+        label: 'Multi-Document Mismatch Check Run',
+        done: Boolean(app?.mismatchReport),
+        pointsEarned: app?.mismatchReport ? 1 : 0,
+        pointsTotal: 1,
+        nav: 'mismatch',
+      },
+      {
+        label: 'All Detected Mismatches Resolved',
+        done: Boolean(app?.mismatchReport) && unresolvedMismatches.length === 0,
+        pointsEarned:
+          Boolean(app?.mismatchReport) && unresolvedMismatches.length === 0 ? 1 : 0,
+        pointsTotal: 1,
+        nav: 'mismatch',
+      },
+      {
+        label: 'Scholarship Eligibility Checked',
+        done: Boolean(app?.eligibilityReport),
+        pointsEarned: app?.eligibilityReport ? 1 : 0,
+        pointsTotal: 1,
+        nav: 'eligibility',
+      },
+      {
+        label:
+          checklistTotal > 0
+            ? `Smart Checklist Items Completed (${checklistCompleted} of ${checklistTotal})`
+            : 'Smart Checklist Items Completed (No checklist items yet)',
+        done: checklistTotal > 0 && checklistCompleted === checklistTotal,
+        pointsEarned: checklistCompleted,
+        pointsTotal: Math.max(1, checklistTotal),
+        nav: 'checklist',
+      },
+    ];
+
+    const earned = criteria.reduce((sum, c) => sum + c.pointsEarned, 0);
+    const total = criteria.reduce((sum, c) => sum + c.pointsTotal, 0);
+    const percent = total > 0 ? Math.round((earned / total) * 100) : 0;
+
+    return {
+      earned,
+      total,
+      percent,
+      criteria,
+      pendingChecklistItems,
+      mismatches,
+      unresolvedMismatches,
+    };
+  }
+
+  function renderReadinessView() {
+    const container = $('#readiness-content');
+    container.innerHTML = '';
+    const app = getActiveApplication();
+
+    if (!app) {
+      $('#readiness-app-subtitle').textContent =
+        'No active application selected yet.';
+      const empty = el('div', 'card empty-state');
+      empty.appendChild(el('h3', '', 'No Application Selected Yet'));
+      empty.appendChild(
+        el(
+          'p',
+          '',
+          'Upload a form, run Mismatch Detector, or complete the Scholarship Eligibility Checker to generate your Application Readiness Report.'
+        )
+      );
+      const btn = el('button', 'btn btn-primary', 'Start by Uploading a Form');
+      btn.type = 'button';
+      btn.addEventListener('click', () => navigateTo('upload'));
+      empty.appendChild(btn);
+      container.appendChild(empty);
+      return;
+    }
+
+    $('#readiness-app-subtitle').textContent = `${app.name} • ${app.category}`;
+    const data = computeReadinessData(app);
+
+    // 1. Readiness Score & Criteria Card
+    const scoreCard = el('div', 'card analysis-section');
+    const scoreTop = el('div', 'progress-top');
+    const scoreLeft = el('div');
+    scoreLeft.appendChild(el('h3', '', 'Preparation Readiness Score'));
+    scoreLeft.appendChild(
+      el(
+        'p',
+        '',
+        `Formula: (${data.earned} completed criteria / ${data.total} total criteria) × 100 = ${data.percent}% — Preparation indicator only, not official approval probability.`
+      )
+    );
+    scoreTop.appendChild(scoreLeft);
+    scoreTop.appendChild(el('span', 'progress-percent', `${data.percent}%`));
+    scoreCard.appendChild(scoreTop);
+
+    const track = el('div', 'progress-track');
+    const fill = el('div', 'progress-fill');
+    fill.style.width = `${data.percent}%`;
+    track.appendChild(fill);
+    scoreCard.appendChild(track);
+
+    const critList = el('div', 'criteria-list');
+    data.criteria.forEach((c) => {
+      const row = el('div', 'criteria-row');
+      row.appendChild(el('span', '', c.label));
+      const right = el('div', 'assistant-controls');
+      right.appendChild(
+        el(
+          'span',
+          `status-badge ${c.done ? 'complete' : 'draft'}`,
+          `${c.pointsEarned}/${c.pointsTotal} ${c.done ? 'Done' : 'Pending'}`
+        )
+      );
+      if (!c.done) {
+        const goBtn = el('button', 'btn btn-outline btn-sm', 'Open');
+        goBtn.type = 'button';
+        goBtn.addEventListener('click', () => navigateTo(c.nav));
+        right.appendChild(goBtn);
+      }
+      row.appendChild(right);
+      critList.appendChild(row);
+    });
+    scoreCard.appendChild(critList);
+    container.appendChild(scoreCard);
+
+    // 2. Uploaded & Analyzed Documents
+    const docsCard = el('div', 'card analysis-section');
+    docsCard.appendChild(el('h3', '', '1. Uploaded Documents Reviewed'));
+    const uploadedUl = el('ul', 'unclear-list');
+    if (app.fileName) {
+      uploadedUl.appendChild(
+        el('li', '', `Application Form Analyzed: ${app.fileName}`)
+      );
+    }
+    const comparedDocs = Array.isArray(app.mismatchReport?.extractedDocuments)
+      ? app.mismatchReport.extractedDocuments
+      : [];
+    comparedDocs.forEach((doc) => {
+      uploadedUl.appendChild(
+        el(
+          'li',
+          '',
+          `Compared Document: ${doc.fileName} (${doc.documentType || 'Not found'})`
+        )
+      );
+    });
+    if (uploadedUl.children.length === 0) {
+      docsCard.appendChild(
+        el('p', '', 'No application form or comparison documents have been uploaded yet.')
+      );
+    } else {
+      docsCard.appendChild(uploadedUl);
+    }
+    container.appendChild(docsCard);
+
+    // 3. Missing Required Documents
+    const missingCard = el('div', 'card analysis-section');
+    missingCard.appendChild(el('h3', '', '2. Missing or Pending Required Documents'));
+    if (data.pendingChecklistItems.length > 0) {
+      const ul = el('ul', 'unclear-list');
+      data.pendingChecklistItems.forEach((item) => {
+        ul.appendChild(
+          el(
+            'li',
+            '',
+            `${item.title}${item.description ? ` — ${item.description}` : ''}`
+          )
+        );
+      });
+      missingCard.appendChild(ul);
+    } else if (Array.isArray(app.checklist) && app.checklist.length > 0) {
+      missingCard.appendChild(
+        el('p', '', 'All items on your Smart Checklist are marked completed.')
+      );
+    } else {
+      missingCard.appendChild(
+        el(
+          'p',
+          '',
+          'No Smart Checklist items exist yet. Upload your application form or add tasks in Smart Checklist.'
+        )
+      );
+    }
+    container.appendChild(missingCard);
+
+    // 4. Document Mismatch Results & Unresolved Issues
+    const mismatchCard = el('div', 'card analysis-section');
+    mismatchCard.appendChild(
+      el('h3', '', '3. Document Mismatch Results & Unresolved Issues')
+    );
+    if (!app.mismatchReport) {
+      mismatchCard.appendChild(
+        el(
+          'p',
+          '',
+          'Multi-document mismatch detection has not been run yet for this application.'
+        )
+      );
+    } else if (data.unresolvedMismatches.length === 0) {
+      mismatchCard.appendChild(
+        el(
+          'p',
+          '',
+          data.mismatches.length === 0
+            ? 'No differences were detected across your compared documents.'
+            : `All ${data.mismatches.length} detected issue(s) have been marked as Resolved.`
+        )
+      );
+    } else {
+      const ul = el('ul', 'unclear-list');
+      data.unresolvedMismatches.forEach((m) => {
+        ul.appendChild(
+          el(
+            'li',
+            '',
+            `${m.field}: ${m.documentA?.fileName || 'Doc A'} ("${m.documentA?.value || ''}") vs ${m.documentB?.fileName || 'Doc B'} ("${m.documentB?.value || ''}") — Needs Review`
+          )
+        );
+      });
+      mismatchCard.appendChild(ul);
+    }
+    container.appendChild(mismatchCard);
+
+    // 5. Scholarship Eligibility Result
+    const eligCard = el('div', 'card analysis-section');
+    eligCard.appendChild(el('h3', '', '4. Scholarship Eligibility Result'));
+    if (!app.eligibilityReport || !Array.isArray(app.eligibilityReport.results)) {
+      eligCard.appendChild(
+        el(
+          'p',
+          '',
+          'Scholarship Eligibility Checker has not been run for this application yet.'
+        )
+      );
+    } else {
+      const ul = el('ul', 'unclear-list');
+      app.eligibilityReport.results.forEach((r) => {
+        ul.appendChild(
+          el('li', '', `${r.name}: ${r.status} (Official portal: ${r.officialUrl})`)
+        );
+      });
+      eligCard.appendChild(ul);
+    }
+    container.appendChild(eligCard);
+
+    // 6. Next Recommended Actions
+    const nextCard = el('div', 'card analysis-section');
+    nextCard.appendChild(el('h3', '', '5. Next Recommended Actions'));
+    const nextActions = [];
+    if (!app.analysis) {
+      nextActions.push('Upload your application form PDF or photo in Upload Document.');
+    }
+    if (!app.mismatchReport) {
+      nextActions.push(
+        'Upload 2 or more supporting documents in Mismatch Detector to check spelling and DOB consistency.'
+      );
+    } else if (data.unresolvedMismatches.length > 0) {
+      nextActions.push(
+        `Review and resolve ${data.unresolvedMismatches.length} pending mismatch issue(s) in Mismatch Detector.`
+      );
+    }
+    if (!app.eligibilityReport) {
+      nextActions.push(
+        'Complete your student profile in Eligibility Checker to review Gujarat & NSP scholarship criteria.'
+      );
+    }
+    if (data.pendingChecklistItems.length > 0) {
+      nextActions.push(
+        `Gather and mark off the remaining ${data.pendingChecklistItems.length} item(s) in Smart Checklist.`
+      );
+    }
+    nextActions.push(
+      'Double-check live application deadlines and submit directly on the official government or college portal.'
+    );
+
+    const ol = el('ol', 'unclear-list');
+    nextActions.forEach((step) => ol.appendChild(el('li', '', step)));
+    nextCard.appendChild(ol);
+    container.appendChild(nextCard);
+  }
+
   // Event Wiring
   function initEvents() {
     // Navigation buttons
@@ -1563,6 +2087,10 @@
     });
 
     $('#mismatch-form').addEventListener('submit', handleMismatchSubmit);
+
+    // Phase 4: Eligibility Checker
+    $('#eligibility-form').addEventListener('submit', handleEligibilitySubmit);
+    $('#eligibility-clear-btn').addEventListener('click', handleClearEligibility);
 
     // Assistant language & chat
     $('#assistant-language-select').addEventListener('change', (e) => {
