@@ -67,10 +67,30 @@
     return parseResponse(res);
   }
 
+  async function checkDocumentMismatches({
+    files,
+    language,
+    applicationName,
+    category,
+  }) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('documents', file));
+    formData.append('language', language);
+    if (applicationName) formData.append('applicationName', applicationName);
+    if (category) formData.append('category', category);
+
+    const res = await fetch('/api/mismatch-check', {
+      method: 'POST',
+      body: formData,
+    });
+    return parseResponse(res);
+  }
+
   global.FormSaathiAPI = {
     checkHealth,
     analyzeDocument,
     sendChatMessage,
     localizeAnalysis,
+    checkDocumentMismatches,
   };
 })(window);

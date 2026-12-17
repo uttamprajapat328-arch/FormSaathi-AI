@@ -49,11 +49,13 @@ function fileFilter(_req, file, cb) {
   return cb(null, true);
 }
 
+const MAX_MULTI_FILES = 6;
+
 const upload = multer({
   storage,
   limits: {
     fileSize: MAX_FILE_SIZE_BYTES,
-    files: 1,
+    files: MAX_MULTI_FILES,
   },
   fileFilter,
 });
@@ -97,26 +99,47 @@ async function removeTempFile(filePath) {
   }
 }
 
+function handleMulterError(err, res) {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({
+        error: `Each file must be ${MAX_FILE_SIZE_MB} MB or smaller.`,
+      });
+    }
+    if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({
+        error: `You can upload up to ${MAX_MULTI_FILES} documents at a time.`,
+      });
+    }
+    return res.status(400).json({
+      error: `Upload error: ${err.message}`,
+    });
+  }
+
+  return res.status(err.statusCode || 400).json({
+    error: err.message || 'Invalid file upload.',
+  });
+}
+
 function uploadSingleDocument(req, res, next) {
   const single = upload.single('document');
   single(req, res, (err) => {
     if (!err) return next();
-
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({
-          error: `File is too large. Maximum allowed size is ${MAX_FILE_SIZE_MB} MB.`,
-        });
-      }
-      return res.status(400).json({
-        error: `Upload error: ${err.message}`,
-      });
-    }
-
-    return res.status(err.statusCode || 400).json({
-      error: err.message || 'Invalid file upload.',
-    });
+    return handleMulterError(err, res);
   });
+}
+
+function uploadMultipleDocuments(req, res, next) {
+  const multi = upload.array('documents', MAX_MULTI_FILES);
+  multi(req, res, (err) => {
+    if (!err) return next();
+    return handleMulterError(err, res);
+  });
+}
+
+async function removeTempFiles(files) {
+  if (!Array.isArray(files)) return;
+  await Promise.all(files.map((f) => removeTempFile(f?.path)));
 }
 
 async function cleanupStaleUploads() {
@@ -133,8 +156,11 @@ async function cleanupStaleUploads() {
 
 module.exports = {
   MAX_FILE_SIZE_MB,
+  MAX_MULTI_FILES,
   uploadSingleDocument,
+  uploadMultipleDocuments,
   validateMagicBytes,
   removeTempFile,
+  removeTempFiles,
   cleanupStaleUploads,
 };

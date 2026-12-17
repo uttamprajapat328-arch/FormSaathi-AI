@@ -88,6 +88,16 @@
             <span>Upload Document</span>
           </button>
 
+          <button type="button" class="nav-item" data-nav="mismatch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <path d="M16 3h5v5" />
+              <path d="M8 3H3v5" />
+              <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
+              <path d="m15 9 6-6" />
+            </svg>
+            <span>Mismatch Detector</span>
+          </button>
+
           <button type="button" class="nav-item" data-nav="assistant">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -246,7 +256,7 @@
           <div class="section-header">
             <h2>Quick Actions</h2>
           </div>
-          <div class="grid-3">
+          <div class="grid-4">
             <button type="button" class="quick-action-card" data-nav="upload">
               <div class="qa-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
@@ -258,6 +268,21 @@
               <div>
                 <strong>Upload Document</strong>
                 <span>Analyze a PDF, JPG, or PNG form</span>
+              </div>
+            </button>
+
+            <button type="button" class="quick-action-card" data-nav="mismatch">
+              <div class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                  <path d="M16 3h5v5" />
+                  <path d="M8 3H3v5" />
+                  <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" />
+                  <path d="m15 9 6-6" />
+                </svg>
+              </div>
+              <div>
+                <strong>Mismatch Detector</strong>
+                <span>Compare multiple documents for errors</span>
               </div>
             </button>
 
@@ -577,6 +602,85 @@
         </div>
 
         <div id="applications-list" class="applications-grid"></div>
+      </section>
+
+      <!-- VIEW 6: DOCUMENT MISMATCH DETECTOR -->
+      <section id="view-mismatch" class="view" aria-labelledby="mismatch-heading">
+        <div class="page-header page-header-wrap">
+          <div>
+            <h1 id="mismatch-heading">Document Mismatch Detector</h1>
+            <p class="page-subtitle" id="mismatch-app-subtitle">
+              Upload 2 to 6 supporting documents (such as Aadhaar, Marksheet, Income or Caste Certificate) to compare names, dates of birth, and key details before applying.
+            </p>
+          </div>
+          <div class="assistant-controls">
+            <label for="mismatch-language-select" class="sr-only">Comparison Language</label>
+            <select id="mismatch-language-select" class="compact-select">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi (हिन्दी)</option>
+              <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="checklist">
+              Open Checklist &rarr;
+            </button>
+          </div>
+        </div>
+
+        <div class="alert-banner alert-info">
+          <strong>Important Notice:</strong> This tool identifies possible inconsistencies. It does not authenticate documents or guarantee official acceptance.
+        </div>
+
+        <form id="mismatch-form" class="card form-card" novalidate>
+          <div id="mismatch-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload 2 to 6 PDF, JPG, or PNG documents to compare">
+            <input
+              type="file"
+              id="mismatch-file-input"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              multiple
+              hidden
+            />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="32" height="32">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="dropzone-title">Drag &amp; drop 2 to 6 documents here</p>
+            <p class="dropzone-subtitle">Add PDF, JPG, or PNG files (e.g., Marksheet + Income Certificate + Domicile or Name Record)</p>
+            <button type="button" id="mismatch-browse-btn" class="btn btn-secondary">Select Documents</button>
+          </div>
+
+          <div id="mismatch-files-list" class="queued-files-list" hidden></div>
+
+          <div id="mismatch-error-box" class="alert-banner alert-error" hidden></div>
+          <div id="mismatch-success-box" class="alert-banner alert-success" hidden></div>
+          <div id="mismatch-status-box" class="status-box" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <strong>Comparing documents with Gemini AI...</strong>
+              <p>Extracting names, dates, and key fields across your uploaded files.</p>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <p class="privacy-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              All uploaded documents are deleted from the server immediately after comparison.
+            </p>
+            <div class="assistant-controls">
+              <button type="button" id="mismatch-clear-btn" class="btn btn-outline" hidden>Clear Files</button>
+              <button type="submit" id="mismatch-submit-btn" class="btn btn-primary btn-lg" disabled>
+                Compare Documents with AI
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div id="mismatch-results" class="mismatch-results"></div>
       </section>
     </main>
   </div>

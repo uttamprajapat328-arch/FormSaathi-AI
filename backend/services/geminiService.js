@@ -1,22 +1,24 @@
 const fs = require('fs');
 const { GoogleGenAI, Type } = require('@google/genai');
+const { compareExtractedDocuments } = require('./mismatchComparator');
 
 const SUPPORTED_LANGUAGES = new Set(['English', 'Hindi', 'Gujarati']);
 const FALLBACK_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-lite-latest',
   'gemini-3.6-flash',
   'gemini-3.5-flash',
-  'gemini-3-flash-preview',
-  'gemini-flash-lite-latest',
 ];
 const MAX_CHAT_HISTORY_ITEMS = 8;
 const MAX_CHAT_ITEM_CHARS = 2000;
 
 function getRequestTimeoutMs() {
   const parsed = Number(process.env.GEMINI_TIMEOUT_MS);
-  if (Number.isFinite(parsed) && parsed >= 5000 && parsed <= 120000) {
+  if (Number.isFinite(parsed) && parsed >= 10000 && parsed <= 120000) {
     return parsed;
   }
-  return 30000;
+  return 20000;
 }
 
 function getModelName() {
@@ -33,10 +35,11 @@ function isRetryableModelError(error) {
   const msg = String(error?.message || '');
   return (
     status === 404 ||
+    status === 429 ||
     status === 503 ||
     status === 504 ||
     error?.name === 'AbortError' ||
-    /UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|timeout|no longer available|not found|high demand/i.test(
+    /UNAVAILABLE|DEADLINE_EXCEEDED|RESOURCE_EXHAUSTED|quota|rate limit|ETIMEDOUT|ECONNRESET|timeout|no longer available|not found|high demand/i.test(
       msg
     )
   );
@@ -163,7 +166,7 @@ function mapGeminiError(error) {
         'Gemini API rate limit or free-tier quota reached. Please wait a moment and try again.',
     };
   }
-  if (/not found|404|model/i.test(rawMessage) && /model/i.test(rawMessage)) {
+  if (/\b404\b|not found|is not supported|no longer available/i.test(rawMessage) && /model/i.test(rawMessage)) {
     return {
       statusCode: 400,
       message: `The configured Gemini model "${getModelName()}" is unavailable. Check GEMINI_MODEL in your .env file.`,
@@ -278,6 +281,57 @@ const ANALYSIS_SCHEMA = {
     'checklistItems',
     'extractedContext',
     'disclaimer',
+  ],
+};
+
+const DOCUMENT_EXTRACTION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    documentType: {
+      type: Type.STRING,
+      description: 'Type of document (e.g., Marksheet, Income Certificate, Identity Summary), or "Not found".',
+    },
+    fullName: {
+      type: Type.STRING,
+      description: 'Applicant full name exactly as printed on this document, or "Not found".',
+    },
+    dateOfBirth: {
+      type: Type.STRING,
+      description: 'Date of birth exactly as printed on this document, or "Not found".',
+    },
+    parentOrGuardianName: {
+      type: Type.STRING,
+      description: "Father's, Mother's, or Guardian's name exactly as printed, or \"Not found\".",
+    },
+    address: {
+      type: Type.STRING,
+      description: 'Residential address if printed on this document, or "Not found".',
+    },
+    otherRelevantDetails: {
+      type: Type.STRING,
+      description: 'Non-sensitive application details (such as category, course, academic year, or board), or "Not found". Never include Aadhaar numbers, bank account numbers, or sensitive ID numbers.',
+    },
+    uncertainFields: {
+      type: Type.ARRAY,
+      description: 'Fields on this document that were blurry, smudged, cut off, or difficult to read reliably.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          field: { type: Type.STRING },
+          reason: { type: Type.STRING },
+        },
+        required: ['field', 'reason'],
+      },
+    },
+  },
+  required: [
+    'documentType',
+    'fullName',
+    'dateOfBirth',
+    'parentOrGuardianName',
+    'address',
+    'otherRelevantDetails',
+    'uncertainFields',
   ],
 };
 
@@ -512,6 +566,108 @@ async function localizeAnalysis({ analysis, targetLanguage }) {
   }
 }
 
+async function extractSingleDocumentFields(ai, file) {
+  const buffer = await fs.promises.readFile(file.path);
+  const systemInstruction = [
+    'You are an accurate OCR and structured field extractor for FormSaathi AI.',
+    'STRICT EXTRACTION RULES:',
+    '1. Extract ONLY text clearly visible in this single document.',
+    '2. Preserve the EXACT spelling, punctuation, and date text shown on the document (do not auto-correct typos!).',
+    '3. If a field is absent, unreadable, or not present in this document, output literally "Not found". Never guess missing values.',
+    '4. PRIVACY RULE: NEVER extract or include Aadhaar numbers, bank account numbers, IFSC codes, PAN numbers, or sensitive government ID numbers in any field.',
+    '5. If any extracted field is blurry, partially cut off, or hard to read, add an entry to uncertainFields explaining which field and why.',
+  ].join('\n');
+
+  const { response, modelUsed } = await generateWithFallback(ai, (model) => ({
+    model,
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          {
+            text: `Extract documentType, fullName, dateOfBirth, parentOrGuardianName, address, otherRelevantDetails, and uncertainFields from "${file.originalname}".`,
+          },
+          {
+            inlineData: {
+              data: buffer.toString('base64'),
+              mimeType: file.mimetype,
+            },
+          },
+        ],
+      },
+    ],
+    config: {
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: DOCUMENT_EXTRACTION_SCHEMA,
+      temperature: 0,
+    },
+  }));
+
+  const text = response.text;
+  if (!text) {
+    throw new Error(`Gemini returned an empty extraction response for "${file.originalname}".`);
+  }
+
+  const parsed = JSON.parse(text);
+  const cleanField = (val) =>
+    typeof val === 'string' && val.trim() ? val.trim() : 'Not found';
+
+  return {
+    extraction: {
+      fileName: file.originalname,
+      documentType: cleanField(parsed.documentType),
+      fullName: cleanField(parsed.fullName),
+      dateOfBirth: cleanField(parsed.dateOfBirth),
+      parentOrGuardianName: cleanField(parsed.parentOrGuardianName),
+      address: cleanField(parsed.address),
+      otherRelevantDetails: cleanField(parsed.otherRelevantDetails),
+      uncertainFields: Array.isArray(parsed.uncertainFields)
+        ? parsed.uncertainFields
+        : [],
+    },
+    modelUsed,
+  };
+}
+
+async function detectDocumentMismatches({
+  files,
+  language,
+}) {
+  const ai = createClient();
+  const safeLanguage = normalizeLanguage(language);
+
+  if (!Array.isArray(files) || files.length < 2) {
+    const err = new Error('Please upload at least 2 documents to compare.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  try {
+    const results = [];
+    for (const file of files) {
+      results.push(await extractSingleDocumentFields(ai, file));
+    }
+    const extractedDocuments = results.map((r) => r.extraction);
+    const modelsUsed = Array.from(new Set(results.map((r) => r.modelUsed)));
+
+    // Perform all comparisons deterministically on the backend (not invented by AI).
+    const comparison = compareExtractedDocuments(extractedDocuments, safeLanguage);
+
+    return {
+      ...comparison,
+      language: safeLanguage,
+      modelUsed: modelsUsed.join(', '),
+      comparedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    const mapped = mapGeminiError(error);
+    const err = new Error(mapped.message);
+    err.statusCode = mapped.statusCode;
+    throw err;
+  }
+}
+
 module.exports = {
   SUPPORTED_LANGUAGES,
   getModelName,
@@ -521,4 +677,5 @@ module.exports = {
   analyzeDocument,
   answerDocumentQuestion,
   localizeAnalysis,
+  detectDocumentMismatches,
 };

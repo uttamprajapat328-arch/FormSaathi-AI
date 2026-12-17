@@ -28,11 +28,13 @@
     maxFileSizeMb: 10,
     geminiConfigured: false,
     selectedFile: null,
+    mismatchFiles: [],
     checklistFilter: 'all',
     appCategoryFilter: 'All',
     activeChatLanguage: 'English',
     pendingSuccessMessage: '',
     isUploading: false,
+    isComparing: false,
     isChatting: false,
   };
 
@@ -73,7 +75,14 @@
 
   // Navigation
   function navigateTo(viewName) {
-    const validViews = ['dashboard', 'upload', 'assistant', 'checklist', 'applications'];
+    const validViews = [
+      'dashboard',
+      'upload',
+      'mismatch',
+      'assistant',
+      'checklist',
+      'applications',
+    ];
     const target = validViews.includes(viewName) ? viewName : 'dashboard';
     state.currentView = target;
 
@@ -125,6 +134,8 @@
         $('#upload-success-box').hidden = true;
         $('#analyze-submit-btn').disabled = !state.selectedFile;
       }
+    } else if (state.currentView === 'mismatch') {
+      renderMismatchView();
     } else if (state.currentView === 'assistant') {
       renderAssistantView();
     } else if (state.currentView === 'checklist') {
@@ -198,13 +209,30 @@
     progressWrap.appendChild(track);
     card.appendChild(progressWrap);
 
+    if (app.mismatchReport) {
+      const mList = Array.isArray(app.mismatchReport.mismatches)
+        ? app.mismatchReport.mismatches
+        : [];
+      const mResolved = mList.filter(
+        (m) => m.reviewStatus === 'Resolved' || Boolean(m.resolved)
+      ).length;
+      const mInfo = el(
+        'div',
+        'app-card-meta',
+        mList.length > 0
+          ? `Mismatch Check: ${mResolved} of ${mList.length} issues resolved`
+          : 'Mismatch Check: No conflicts detected'
+      );
+      card.appendChild(mInfo);
+    }
+
     const actions = el('div', 'app-card-actions');
     const reopenBtn = el('button', 'btn btn-primary btn-sm', 'Reopen & Continue');
     reopenBtn.type = 'button';
     reopenBtn.addEventListener('click', () => {
       Storage.setActiveApplicationId(app.id);
       state.activeChatLanguage = app.language || 'English';
-      navigateTo(app.analysis ? 'assistant' : 'checklist');
+      navigateTo(app.analysis ? 'assistant' : app.mismatchReport ? 'mismatch' : 'checklist');
     });
 
     const deleteBtn = el('button', 'btn btn-danger-outline btn-sm', 'Delete');
@@ -927,6 +955,554 @@
     renderChecklistView();
   }
 
+  // Document Mismatch Detector
+  function showMismatchError(message) {
+    const box = $('#mismatch-error-box');
+    if (!message) {
+      box.hidden = true;
+      box.textContent = '';
+      return;
+    }
+    $('#mismatch-status-box').hidden = true;
+    $('#mismatch-success-box').hidden = true;
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function showMismatchSuccess(message) {
+    const box = $('#mismatch-success-box');
+    if (!message) {
+      box.hidden = true;
+      box.textContent = '';
+      return;
+    }
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  function renderMismatchFilesList() {
+    const listEl = $('#mismatch-files-list');
+    const clearBtn = $('#mismatch-clear-btn');
+    const submitBtn = $('#mismatch-submit-btn');
+    listEl.innerHTML = '';
+
+    if (state.mismatchFiles.length === 0) {
+      listEl.hidden = true;
+      clearBtn.hidden = true;
+      submitBtn.disabled = true;
+      return;
+    }
+
+    listEl.hidden = false;
+    clearBtn.hidden = false;
+    submitBtn.disabled = state.mismatchFiles.length < 2 || state.isComparing;
+
+    state.mismatchFiles.forEach((file, idx) => {
+      const card = el('div', 'selected-file-card');
+      const info = el('div', 'selected-file-info');
+      const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+      info.appendChild(el('div', 'file-badge', ext));
+
+      const meta = el('div');
+      meta.appendChild(el('div', 'selected-file-name', file.name));
+      meta.appendChild(el('div', 'selected-file-size', formatBytes(file.size)));
+      info.appendChild(meta);
+
+      const removeBtn = el('button', 'btn btn-outline btn-sm', 'Remove');
+      removeBtn.type = 'button';
+      removeBtn.addEventListener('click', () => {
+        state.mismatchFiles.splice(idx, 1);
+        showMismatchError('');
+        renderMismatchFilesList();
+      });
+
+      card.appendChild(info);
+      card.appendChild(removeBtn);
+      listEl.appendChild(card);
+    });
+  }
+
+  function addMismatchFiles(fileList) {
+    showMismatchError('');
+    showMismatchSuccess('');
+    const incoming = Array.from(fileList || []);
+    if (incoming.length === 0) return;
+
+    const errors = [];
+    for (const file of incoming) {
+      if (state.mismatchFiles.length >= 6) {
+        errors.push('Maximum 6 documents can be compared at once.');
+        break;
+      }
+      const err = validateSelectedFile(file);
+      if (err) {
+        errors.push(`${file.name}: ${err}`);
+        continue;
+      }
+      const alreadyQueued = state.mismatchFiles.some(
+        (existing) => existing.name === file.name && existing.size === file.size
+      );
+      if (!alreadyQueued) {
+        state.mismatchFiles.push(file);
+      }
+    }
+
+    $('#mismatch-file-input').value = '';
+    renderMismatchFilesList();
+    if (errors.length > 0) {
+      showMismatchError(errors.join(' '));
+    }
+  }
+
+  function isIssueResolved(item) {
+    return item?.reviewStatus === 'Resolved' || Boolean(item?.resolved);
+  }
+
+  function renderMismatchReport(app) {
+    const container = $('#mismatch-results');
+    container.innerHTML = '';
+    const report = app?.mismatchReport;
+
+    if (!report) {
+      return;
+    }
+
+    const mismatches = Array.isArray(report.mismatches) ? report.mismatches : [];
+    const resolvedCount = mismatches.filter(isIssueResolved).length;
+
+    // 1. Summary Card + Privacy Delete Control
+    const summaryCard = el('div', 'card analysis-section');
+    const summaryHeader = el('div', 'section-header-row');
+    const summaryTitleWrap = el('div');
+    summaryTitleWrap.appendChild(el('h3', '', 'Comparison Summary'));
+    summaryTitleWrap.appendChild(
+      el(
+        'p',
+        '',
+        report.matchingSummary ||
+          'Review the extracted fields and any flagged differences below.'
+      )
+    );
+    summaryHeader.appendChild(summaryTitleWrap);
+
+    const summaryRight = el('div', 'assistant-controls');
+    if (mismatches.length > 0) {
+      summaryRight.appendChild(
+        el(
+          'span',
+          `status-badge ${resolvedCount === mismatches.length ? 'complete' : 'in-progress'}`,
+          `${resolvedCount} of ${mismatches.length} resolved`
+        )
+      );
+    } else {
+      summaryRight.appendChild(
+        el('span', 'status-badge complete', 'No Differences Found')
+      );
+    }
+
+    const deleteReportBtn = el(
+      'button',
+      'btn btn-danger-outline btn-sm',
+      'Delete Mismatch Report'
+    );
+    deleteReportBtn.type = 'button';
+    deleteReportBtn.addEventListener('click', () => {
+      if (
+        window.confirm(
+          'Delete saved mismatch results and extracted personal details from this application? Your application checklist and AI breakdown will stay intact.'
+        )
+      ) {
+        delete app.mismatchReport;
+        Storage.saveApplication(app);
+        renderMismatchReport(app);
+        renderSidebarActiveApp();
+      }
+    });
+    summaryRight.appendChild(deleteReportBtn);
+    summaryHeader.appendChild(summaryRight);
+
+    summaryCard.appendChild(summaryHeader);
+    container.appendChild(summaryCard);
+
+    // 2. Detected Mismatches (Actual differences only — never missing fields)
+    const mismatchesCard = el('div', 'card analysis-section');
+    mismatchesCard.appendChild(el('h3', '', 'Detected Possible Mismatches'));
+
+    if (mismatches.length === 0) {
+      mismatchesCard.appendChild(
+        el(
+          'p',
+          '',
+          'No value differences or spelling conflicts were detected across the comparable fields of your uploaded documents. Check any Missing Fields or Uncertain OCR notes below before submitting.'
+        )
+      );
+    } else {
+      const list = el('div', 'mismatch-list');
+      mismatches.forEach((item) => {
+        const resolved = isIssueResolved(item);
+        const card = el('div', `mismatch-card${resolved ? ' resolved' : ''}`);
+        const top = el('div', 'mismatch-card-top');
+        const left = el('div');
+
+        const badges = el('div', 'mismatch-badges');
+        const sevLabel =
+          item.severity === 'high'
+            ? 'Direct Difference'
+            : 'Possible Spelling Variation';
+        badges.appendChild(
+          el(
+            'span',
+            `severity-badge ${resolved ? 'resolved' : item.severity || 'medium'}`,
+            resolved ? 'Resolved' : 'Needs Review'
+          )
+        );
+        if (!resolved) {
+          badges.appendChild(
+            el('span', `severity-badge ${item.severity || 'medium'}`, sevLabel)
+          );
+        }
+        if (item.field) {
+          badges.appendChild(el('span', 'checklist-tag', item.field));
+        }
+        if (item.uncertainOcrInvolved) {
+          badges.appendChild(el('span', 'severity-badge info', 'Uncertain OCR Involved'));
+        }
+        left.appendChild(badges);
+        left.appendChild(el('div', 'field-item-title', item.title || 'Potential Mismatch'));
+
+        const resolveBtn = el(
+          'button',
+          `btn btn-sm ${resolved ? 'btn-outline' : 'btn-secondary'}`,
+          resolved ? 'Mark as Needs Review' : 'Mark as Resolved'
+        );
+        resolveBtn.type = 'button';
+        resolveBtn.addEventListener('click', () => {
+          const nextResolved = !isIssueResolved(item);
+          item.reviewStatus = nextResolved ? 'Resolved' : 'Needs Review';
+          item.resolved = nextResolved;
+          Storage.saveApplication(app);
+          renderMismatchReport(app);
+        });
+
+        top.appendChild(left);
+        top.appendChild(resolveBtn);
+        card.appendChild(top);
+
+        const valuesToDisplay =
+          item.documentA && item.documentB
+            ? [
+                {
+                  documentName: `Document A: ${item.documentA.fileName}`,
+                  value: item.documentA.value,
+                },
+                {
+                  documentName: `Document B: ${item.documentB.fileName}`,
+                  value: item.documentB.value,
+                },
+              ]
+            : Array.isArray(item.conflictingValues)
+              ? item.conflictingValues
+              : [];
+
+        if (valuesToDisplay.length > 0) {
+          const table = el('div', 'conflict-table');
+          valuesToDisplay.forEach((cv) => {
+            const cell = el('div', 'conflict-cell');
+            cell.appendChild(el('div', 'conflict-doc-name', cv.documentName || 'Document'));
+            cell.appendChild(el('div', 'conflict-doc-val', cv.value || 'Not found'));
+            table.appendChild(cell);
+          });
+          card.appendChild(table);
+        }
+
+        if (item.explanation) {
+          card.appendChild(el('div', 'mismatch-detail-block', item.explanation));
+        }
+        if (item.whyItMatters) {
+          card.appendChild(
+            el('div', 'mismatch-why-box', `Why this matters: ${item.whyItMatters}`)
+          );
+        }
+        if (item.suggestedAction) {
+          const actionDiv = el(
+            'div',
+            'mismatch-detail-block',
+            `Suggested step: ${item.suggestedAction}`
+          );
+          actionDiv.style.marginTop = '8px';
+          card.appendChild(actionDiv);
+        }
+
+        // Resolution Note input & Save button
+        const noteRow = el('div', 'resolution-note-row');
+        const noteInput = el('input');
+        noteInput.type = 'text';
+        noteInput.maxLength = 220;
+        noteInput.placeholder =
+          'Add a short resolution note (e.g., Spelling verified on original certificate)...';
+        noteInput.value = item.resolutionNote || '';
+
+        const saveNoteBtn = el('button', 'btn btn-outline btn-sm', 'Save Note');
+        saveNoteBtn.type = 'button';
+
+        const savedHint = el('div', 'note-saved-hint', 'Note saved.');
+        savedHint.hidden = true;
+
+        const persistNote = () => {
+          item.resolutionNote = noteInput.value.trim();
+          Storage.saveApplication(app);
+          savedHint.hidden = false;
+        };
+
+        saveNoteBtn.addEventListener('click', persistNote);
+        noteInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            persistNote();
+          }
+        });
+
+        noteRow.appendChild(noteInput);
+        noteRow.appendChild(saveNoteBtn);
+        card.appendChild(noteRow);
+        card.appendChild(savedHint);
+
+        list.appendChild(card);
+      });
+      mismatchesCard.appendChild(list);
+    }
+    container.appendChild(mismatchesCard);
+
+    // 3. Missing / Unavailable Fields & Uncertain OCR (Separated from Mismatches)
+    const missingFields = Array.isArray(report.missingFields) ? report.missingFields : [];
+    const uncertainList = Array.isArray(report.uncertainOcrResults)
+      ? report.uncertainOcrResults
+      : [];
+
+    if (missingFields.length > 0 || uncertainList.length > 0) {
+      const reviewInfoCard = el('div', 'card analysis-section');
+      reviewInfoCard.appendChild(
+        el('h3', '', 'Missing Fields & Uncertain OCR (Not Flagged as Mismatches)')
+      );
+
+      if (missingFields.length > 0) {
+        const subTitle = el(
+          'p',
+          '',
+          'Fields found in one document but marked "Not found" in another:'
+        );
+        subTitle.style.marginBottom = '8px';
+        reviewInfoCard.appendChild(subTitle);
+
+        const ul = el('ul', 'unclear-list');
+        missingFields.forEach((mf) => {
+          const presentDesc = (mf.presentIn || [])
+            .map((p) => `${p.fileName} ("${p.value}")`)
+            .join(', ');
+          const missingDesc = (mf.missingIn || []).join(', ');
+          ul.appendChild(
+            el(
+              'li',
+              '',
+              `${mf.field}: Present in ${presentDesc}; Not found in ${missingDesc}.`
+            )
+          );
+        });
+        reviewInfoCard.appendChild(ul);
+      }
+
+      if (uncertainList.length > 0) {
+        const ocrTitle = el(
+          'p',
+          '',
+          'Uncertain or partially readable OCR results:'
+        );
+        ocrTitle.style.marginTop = missingFields.length > 0 ? '14px' : '0';
+        ocrTitle.style.marginBottom = '8px';
+        reviewInfoCard.appendChild(ocrTitle);
+
+        const ul = el('ul', 'unclear-list');
+        uncertainList.forEach((u) => {
+          ul.appendChild(
+            el('li', '', `${u.fileName} (${u.field}): ${u.reason}`)
+          );
+        });
+        reviewInfoCard.appendChild(ul);
+      }
+
+      container.appendChild(reviewInfoCard);
+    }
+
+    // 4. Extracted Details Per Document (Read-only, no Aadhaar/bank/ID numbers)
+    const extractedDocs = Array.isArray(report.extractedDocuments)
+      ? report.extractedDocuments
+      : [];
+    if (extractedDocs.length > 0) {
+      const extCard = el('div', 'card analysis-section');
+      extCard.appendChild(el('h3', '', 'Extracted Details by Document'));
+      const grid = el('div', 'extracted-doc-grid');
+
+      extractedDocs.forEach((doc) => {
+        const docBox = el('div', 'extracted-doc-card');
+        docBox.appendChild(
+          el('h4', '', `${doc.fileName || 'Document'} (${doc.documentType || 'Not found'})`)
+        );
+        const rows = [
+          ['Document Type', doc.documentType],
+          ['Full Name', doc.fullName],
+          ['Date of Birth', doc.dateOfBirth],
+          ["Father's / Mother's Name", doc.parentOrGuardianName],
+          ['Address', doc.address],
+          ['Other Details', doc.otherRelevantDetails],
+        ];
+        const kvList = el('div', 'extracted-kv-list');
+        rows.forEach(([label, val]) => {
+          const row = el('div', 'extracted-kv-row');
+          row.appendChild(el('span', '', label));
+          row.appendChild(el('span', '', val || 'Not found'));
+          kvList.appendChild(row);
+        });
+        docBox.appendChild(kvList);
+        grid.appendChild(docBox);
+      });
+      extCard.appendChild(grid);
+      container.appendChild(extCard);
+    }
+  }
+
+  function renderMismatchView() {
+    const app = getActiveApplication();
+    const langSelect = $('#mismatch-language-select');
+    langSelect.value = state.activeChatLanguage || app?.language || 'English';
+
+    if (app) {
+      $('#mismatch-app-subtitle').textContent = `Comparing documents for: ${app.name} (${app.category})`;
+    } else {
+      $('#mismatch-app-subtitle').textContent =
+        'Upload 2 to 6 supporting documents (such as Aadhaar, Marksheet, Income or Caste Certificate) to compare names, dates of birth, and key details before applying.';
+    }
+
+    if (!state.isComparing) {
+      $('#mismatch-status-box').hidden = true;
+      $('#mismatch-error-box').hidden = true;
+      $('#mismatch-success-box').hidden = true;
+    }
+
+    renderMismatchFilesList();
+    renderMismatchReport(app);
+  }
+
+  async function handleMismatchSubmit(event) {
+    event.preventDefault();
+    if (state.isComparing) return;
+
+    showMismatchError('');
+    showMismatchSuccess('');
+    $('#mismatch-status-box').hidden = true;
+
+    if (state.mismatchFiles.length < 2) {
+      showMismatchError('Please select at least 2 PDF, JPG, or PNG documents to compare.');
+      return;
+    }
+
+    const language = $('#mismatch-language-select').value;
+    state.isComparing = true;
+    $('#mismatch-submit-btn').disabled = true;
+
+    try {
+      await loadHealthStatus();
+      if (!state.geminiConfigured) {
+        showMismatchError(
+          'GEMINI_API_KEY is not configured on the server. Add your Gemini API key in the backend .env file and restart the server.'
+        );
+        return;
+      }
+
+      $('#mismatch-status-box').hidden = false;
+
+      let app = getActiveApplication();
+      const result = await API.checkDocumentMismatches({
+        files: state.mismatchFiles,
+        language,
+        applicationName: app?.name || '',
+        category: app?.category || '',
+      });
+
+      if (!app) {
+        app = {
+          id: Storage.createId('app'),
+          name: `Document Check (${result.files.map((f) => f.name).slice(0, 2).join(' + ')})`,
+          category: 'Scholarship Forms',
+          language,
+          createdAt: new Date().toISOString(),
+          analysis: null,
+          checklist: [],
+          chatHistory: [],
+        };
+      }
+
+      app.mismatchReport = result.comparison;
+      app.language = language;
+      Storage.saveApplication(app);
+      Storage.setActiveApplicationId(app.id);
+      state.activeChatLanguage = language;
+
+      state.mismatchFiles = [];
+      renderMismatchFilesList();
+      renderSidebarActiveApp();
+      renderMismatchReport(app);
+      showMismatchSuccess(
+        'Documents compared successfully with Gemini AI. All temporary files were deleted from the server.'
+      );
+    } catch (error) {
+      $('#mismatch-status-box').hidden = true;
+      showMismatchError(
+        error.message || 'Could not compare documents. Please try again.'
+      );
+    } finally {
+      state.isComparing = false;
+      $('#mismatch-status-box').hidden = true;
+      $('#mismatch-submit-btn').disabled = state.mismatchFiles.length < 2;
+    }
+  }
+
+  function wireDropzone(dropzoneEl, fileInputEl, browseBtnEl, onFilesSelected) {
+    browseBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInputEl.click();
+    });
+
+    dropzoneEl.addEventListener('click', () => fileInputEl.click());
+    dropzoneEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInputEl.click();
+      }
+    });
+
+    fileInputEl.addEventListener('change', (e) => {
+      onFilesSelected(e.target.files);
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropzoneEl.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzoneEl.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropzoneEl.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzoneEl.classList.remove('dragover');
+      });
+    });
+
+    dropzoneEl.addEventListener('drop', (e) => {
+      onFilesSelected(e.dataTransfer?.files);
+    });
+  }
+
   // Event Wiring
   function initEvents() {
     // Navigation buttons
@@ -956,49 +1532,37 @@
     $('#mobile-menu-btn').addEventListener('click', openMobileSidebar);
     $('#sidebar-backdrop').addEventListener('click', closeMobileSidebar);
 
-    // Dropzone & file input
-    const dropzone = $('#dropzone');
-    const fileInput = $('#file-input');
-
-    $('#browse-files-btn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInput.click();
-    });
-
-    dropzone.addEventListener('click', () => fileInput.click());
-    dropzone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        fileInput.click();
-      }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0] || null;
-      setSelectedFile(file);
-    });
-
-    ['dragenter', 'dragover'].forEach((evt) => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.add('dragover');
-      });
-    });
-
-    ['dragleave', 'drop'].forEach((evt) => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('dragover');
-      });
-    });
-
-    dropzone.addEventListener('drop', (e) => {
-      const file = e.dataTransfer?.files?.[0] || null;
-      setSelectedFile(file);
-    });
+    // Dropzone & file input (Single Document Upload)
+    wireDropzone(
+      $('#dropzone'),
+      $('#file-input'),
+      $('#browse-files-btn'),
+      (files) => setSelectedFile(files?.[0] || null)
+    );
 
     $('#remove-file-btn').addEventListener('click', () => setSelectedFile(null));
     $('#upload-form').addEventListener('submit', handleUploadSubmit);
+
+    // Dropzone & file input (Multi-Document Mismatch Detector)
+    wireDropzone(
+      $('#mismatch-dropzone'),
+      $('#mismatch-file-input'),
+      $('#mismatch-browse-btn'),
+      (files) => addMismatchFiles(files)
+    );
+
+    $('#mismatch-clear-btn').addEventListener('click', () => {
+      state.mismatchFiles = [];
+      showMismatchError('');
+      showMismatchSuccess('');
+      renderMismatchFilesList();
+    });
+
+    $('#mismatch-language-select').addEventListener('change', (e) => {
+      state.activeChatLanguage = e.target.value;
+    });
+
+    $('#mismatch-form').addEventListener('submit', handleMismatchSubmit);
 
     // Assistant language & chat
     $('#assistant-language-select').addEventListener('change', (e) => {

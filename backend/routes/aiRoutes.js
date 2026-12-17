@@ -2,8 +2,10 @@ const express = require('express');
 const {
   MAX_FILE_SIZE_MB,
   uploadSingleDocument,
+  uploadMultipleDocuments,
   validateMagicBytes,
   removeTempFile,
+  removeTempFiles,
 } = require('../middleware/upload');
 const {
   SUPPORTED_LANGUAGES,
@@ -13,6 +15,7 @@ const {
   analyzeDocument,
   answerDocumentQuestion,
   localizeAnalysis,
+  detectDocumentMismatches,
 } = require('../services/geminiService');
 
 const router = express.Router();
@@ -149,6 +152,56 @@ router.post('/localize', async (req, res) => {
     return res.status(statusCode).json({
       error: error.message || 'Unable to translate the analysis.',
     });
+  }
+});
+
+router.post('/mismatch-check', uploadMultipleDocuments, async (req, res) => {
+  const uploadedFiles = Array.isArray(req.files) ? req.files : [];
+
+  if (uploadedFiles.length < 2) {
+    await removeTempFiles(uploadedFiles);
+    return res.status(400).json({
+      error: 'Please upload at least 2 PDF, JPG, or PNG documents to compare.',
+    });
+  }
+
+  try {
+    for (const file of uploadedFiles) {
+      const validSignature = await validateMagicBytes(file.path, file.mimetype);
+      if (!validSignature) {
+        return res.status(400).json({
+          error: `File "${file.originalname}" content does not match its extension. Please upload valid PDF, JPG, or PNG files.`,
+        });
+      }
+    }
+
+    const language = (req.body.language || 'English').trim();
+    const applicationName = (req.body.applicationName || '').trim();
+    const category = (req.body.category || '').trim();
+
+    const comparison = await detectDocumentMismatches({
+      files: uploadedFiles,
+      language,
+      applicationName,
+      category,
+    });
+
+    return res.json({
+      files: uploadedFiles.map((f) => ({
+        name: f.originalname,
+        size: f.size,
+        mimeType: f.mimetype,
+      })),
+      comparison,
+    });
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    return res.status(statusCode).json({
+      error: error.message || 'Failed to compare the uploaded documents.',
+    });
+  } finally {
+    // Never keep uploaded user documents permanently on the server.
+    await removeTempFiles(uploadedFiles);
   }
 });
 
