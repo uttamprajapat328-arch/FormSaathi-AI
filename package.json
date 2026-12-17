@@ -1,0 +1,25 @@
+{
+  "name": "formsaathi-ai",
+  "version": "1.0.0",
+  "description": "FormSaathi AI - Making Applications Simple, Accessible & Intelligent. Built by Team CODECATALYST.",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js"
+  },
+  "keywords": [
+    "formsaathi-ai",
+    "gemini",
+    "scholarship",
+    "government-forms",
+    "express"
+  ],
+  "author": "CODECATALYST",
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.5.0"
+  }
+}

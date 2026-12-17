@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormSaathi AI — Making Applications Simple, Accessible &amp; Intelligent</title>
+  <meta
+    name="description"
+    content="FormSaathi AI helps students and citizens understand scholarship, college admission, and government application forms using Google Gemini AI."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Gujarati:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Top Header -->
+    <header class="mobile-header">
+      <button
+        type="button"
+        id="mobile-menu-btn"
+        class="icon-btn"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <div class="mobile-brand">
+        <span class="brand-logo-sm" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" width="24" height="24">
+            <rect width="28" height="28" rx="7" fill="#0866D6" />
+            <path d="M8.5 7.5H16.5L20 11V20.5H8.5V7.5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M16 7.5V11.5H20" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M11.5 16L13.3 17.8L17 14" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="mobile-brand-name">FormSaathi AI</span>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" data-nav="upload">New Form</button>
+    </header>
+
+    <!-- Sidebar Backdrop for Mobile -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" width="36" height="36">
+              <rect width="36" height="36" rx="9" fill="#0866D6" />
+              <path d="M11 9.5H20.5L25 14V26.5H11V9.5Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+              <path d="M20 9.5V14.5H25" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+              <path d="M14.5 20.5L17 23L22 17.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">FormSaathi AI</div>
+            <div class="brand-tagline">Simple &amp; Intelligent</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-nav="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <rect x="3" y="3" width="7" height="9" rx="1.5" />
+              <rect x="14" y="3" width="7" height="5" rx="1.5" />
+              <rect x="14" y="12" width="7" height="9" rx="1.5" />
+              <rect x="3" y="16" width="7" height="5" rx="1.5" />
+            </svg>
+            <span>Dashboard</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="upload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Upload Document</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="assistant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>AI Assistant</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="checklist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>Smart Checklist</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="applications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="19" height="19">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+            <span>My Applications</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div id="active-app-pill" class="active-app-card" hidden>
+          <div class="active-app-label">Active Application</div>
+          <div id="sidebar-active-title" class="active-app-title">Untitled Form</div>
+          <div id="sidebar-active-meta" class="active-app-meta">Scholarship Forms</div>
+        </div>
+
+        <div id="api-status-box" class="api-status-box">
+          <span class="status-dot" id="api-status-dot"></span>
+          <span id="api-status-text">Checking AI service...</span>
+        </div>
+
+        <div class="team-credit">
+          <strong>FormSaathi AI</strong>
+          <span>Team CODECATALYST</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Global API Config Alert (shown only when backend reports missing GEMINI_API_KEY) -->
+      <div id="config-warning-banner" class="alert-banner alert-warning" hidden>
+        <div>
+          <strong>Gemini API Key Required:</strong> Add your <code>GEMINI_API_KEY</code> in the backend <code>.env</code> file and restart the server to enable document analysis and AI chat.
+        </div>
+      </div>
+
+      <!-- VIEW 1: HOME / DASHBOARD -->
+      <section id="view-dashboard" class="view active" aria-labelledby="dashboard-heading">
+        <div class="page-header">
+          <div>
+            <p class="welcome-kicker">Welcome back, Student!</p>
+            <h1 id="dashboard-heading">FormSaathi AI</h1>
+            <p class="page-subtitle">
+              Making Applications Simple, Accessible &amp; Intelligent. Upload your scholarship, college admission, or government form to get plain-language explanations and a personalized checklist.
+            </p>
+          </div>
+          <button type="button" id="dashboard-start-btn" class="btn btn-primary btn-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Start New Application
+          </button>
+        </div>
+
+        <!-- Main Banner -->
+        <div class="hero-banner">
+          <div class="hero-content">
+            <span class="hero-badge">AI-Guided Form Helper</span>
+            <h2>Your Smart Application Assistant</h2>
+            <p>
+              Confused by difficult form fields or unsure which documents to attach? Upload any PDF or photo of your form and read clear explanations in English, Hindi, or Gujarati.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-nav="upload">
+                Upload a Form Now
+              </button>
+              <button type="button" class="btn btn-secondary" data-nav="applications">
+                View Saved Applications
+              </button>
+            </div>
+          </div>
+          <div class="hero-steps" aria-label="How it works">
+            <div class="mini-step">
+              <span class="step-num">1</span>
+              <span>Choose category &amp; upload PDF or photo</span>
+            </div>
+            <div class="mini-step">
+              <span class="step-num">2</span>
+              <span>Read simple field-by-field guidance</span>
+            </div>
+            <div class="mini-step">
+              <span class="step-num">3</span>
+              <span>Track your custom document checklist</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Three Main Categories -->
+        <div class="section-block">
+          <div class="section-header">
+            <h2>Choose an Application Category</h2>
+            <p>Select a category to start a new application and upload your form.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card category-card" data-category="Scholarship Forms" tabindex="0" role="button">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                </svg>
+              </div>
+              <h3>Scholarship Forms</h3>
+              <p>Understand merit, post-matric, state, and national scholarship forms, income details, and required certificates.</p>
+              <span class="card-link">Start Scholarship Application &rarr;</span>
+            </article>
+
+            <article class="card category-card" data-category="College Admission" tabindex="0" role="button">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l7-4 7 4v14" />
+                  <path d="M9 21v-6h6v6" />
+                </svg>
+              </div>
+              <h3>College Admission</h3>
+              <p>Decode university enrollment forms, stream codes, marksheet rules, and admission fee instructions.</p>
+              <span class="card-link">Start Admission Application &rarr;</span>
+            </article>
+
+            <article class="card category-card" data-category="Government Forms" tabindex="0" role="button">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M7 9h10M7 13h6M7 17h4" />
+                </svg>
+              </div>
+              <h3>Government Forms</h3>
+              <p>Make sense of citizen service forms like income, domicile, caste certificates, and welfare schemes.</p>
+              <span class="card-link">Start Government Form &rarr;</span>
+            </article>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section-block">
+          <div class="section-header">
+            <h2>Quick Actions</h2>
+          </div>
+          <div class="grid-3">
+            <button type="button" class="quick-action-card" data-nav="upload">
+              <div class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div>
+                <strong>Upload Document</strong>
+                <span>Analyze a PDF, JPG, or PNG form</span>
+              </div>
+            </button>
+
+            <button type="button" class="quick-action-card" data-nav="assistant">
+              <div class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <div>
+                <strong>Ask AI Assistant</strong>
+                <span>Get answers in Hindi, Gujarati, or English</span>
+              </div>
+            </button>
+
+            <button type="button" class="quick-action-card" data-nav="checklist">
+              <div class="qa-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+                  <path d="M9 11l3 3L22 4" />
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+              </div>
+              <div>
+                <strong>View Checklist</strong>
+                <span>Track required documents &amp; steps</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Applications -->
+        <div class="section-block">
+          <div class="section-header section-header-row">
+            <div>
+              <h2>Recent Applications</h2>
+              <p>Continue working on applications saved on this device.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="applications">View All</button>
+          </div>
+          <div id="recent-applications-list" class="recent-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DOCUMENT UPLOAD -->
+      <section id="view-upload" class="view" aria-labelledby="upload-heading">
+        <div class="page-header">
+          <div>
+            <h1 id="upload-heading">Upload Application Document</h1>
+            <p class="page-subtitle">
+              Upload a PDF or clear photo (JPG/PNG) of your form. Gemini AI will read the actual document and prepare simple explanations and a checklist.
+            </p>
+          </div>
+        </div>
+
+        <div class="upload-layout">
+          <form id="upload-form" class="card form-card" novalidate>
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="upload-category">Application Category</label>
+                <select id="upload-category" name="category">
+                  <option value="Scholarship Forms">Scholarship Forms</option>
+                  <option value="College Admission">College Admission</option>
+                  <option value="Government Forms">Government Forms</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="upload-language">Explanation Language</label>
+                <select id="upload-language" name="language">
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi (हिन्दी)</option>
+                  <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="upload-app-name">Application Name (Optional)</label>
+                <input
+                  type="text"
+                  id="upload-app-name"
+                  name="applicationName"
+                  placeholder="e.g., Post-Matric Scholarship 2026"
+                  maxlength="120"
+                />
+              </div>
+            </div>
+
+            <!-- Drag and Drop Zone -->
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF, JPG, or PNG document">
+              <input
+                type="file"
+                id="file-input"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                hidden
+              />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="32" height="32">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <p class="dropzone-title">Drag &amp; drop your form document here</p>
+              <p class="dropzone-subtitle">Supports PDF, JPG, and PNG files up to <span id="max-size-label">10</span> MB</p>
+              <button type="button" id="browse-files-btn" class="btn btn-secondary">Browse Files</button>
+            </div>
+
+            <!-- Selected File Display -->
+            <div id="selected-file-card" class="selected-file-card" hidden>
+              <div class="selected-file-info">
+                <div class="file-badge" id="selected-file-badge">PDF</div>
+                <div>
+                  <div id="selected-file-name" class="selected-file-name"></div>
+                  <div id="selected-file-size" class="selected-file-size"></div>
+                </div>
+              </div>
+              <button type="button" id="remove-file-btn" class="btn btn-outline btn-sm">Remove</button>
+            </div>
+
+            <!-- Error / Success / Status Box -->
+            <div id="upload-error-box" class="alert-banner alert-error" hidden></div>
+            <div id="upload-success-box" class="alert-banner alert-success" hidden></div>
+            <div id="upload-status-box" class="status-box" hidden>
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <strong id="upload-status-title">Analyzing document...</strong>
+                <p id="upload-status-detail">Sending securely to Gemini AI and extracting form fields.</p>
+              </div>
+            </div>
+
+            <div class="form-footer">
+              <p class="privacy-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                Your uploaded file is deleted from the server immediately after AI analysis.
+              </p>
+              <button type="submit" id="analyze-submit-btn" class="btn btn-primary btn-lg" disabled>
+                Analyze Document with AI
+              </button>
+            </div>
+          </form>
+
+          <aside class="card tips-card">
+            <h3>Tips for Best Results</h3>
+            <ul class="tips-list">
+              <li>Upload a clear PDF or well-lit photo so every form field is readable.</li>
+              <li>Include the instructions or required documents page if available.</li>
+              <li>Choose <strong>Hindi</strong>, <strong>Gujarati</strong>, or <strong>English</strong> before analyzing.</li>
+              <li>Always double-check final details against the official portal or printed notice.</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 3: AI DOCUMENT ASSISTANT & CHAT -->
+      <section id="view-assistant" class="view" aria-labelledby="assistant-heading">
+        <div class="page-header page-header-wrap">
+          <div>
+            <h1 id="assistant-heading">AI Document Assistant</h1>
+            <p class="page-subtitle" id="assistant-app-subtitle">
+              Simple explanations and answers based on your uploaded application form.
+            </p>
+          </div>
+          <div class="assistant-controls">
+            <label for="assistant-language-select" class="sr-only">Assistant Language</label>
+            <select id="assistant-language-select" class="compact-select">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi (हिन्दी)</option>
+              <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+            </select>
+            <button type="button" id="translate-analysis-btn" class="btn btn-secondary btn-sm" hidden>
+              Translate Breakdown
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" data-nav="checklist">
+              Open Checklist &rarr;
+            </button>
+          </div>
+        </div>
+
+        <div class="alert-banner alert-info">
+          <strong>Important Notice:</strong> FormSaathi AI only explains what is in your uploaded document and does not officially submit applications. Always verify rules and deadlines on the official portal.
+        </div>
+
+        <div id="assistant-empty-state" class="card empty-state" hidden>
+          <h3>No Document Analyzed Yet</h3>
+          <p>Upload a scholarship, college admission, or government form PDF/image to view field explanations, or ask a general question in the chat below.</p>
+          <button type="button" class="btn btn-primary" data-nav="upload">Upload a Document</button>
+        </div>
+
+        <div class="assistant-grid">
+          <!-- Document Breakdown Panel -->
+          <div id="analysis-panel" class="analysis-column">
+            <div id="analysis-loading-banner" class="status-box" hidden>
+              <div class="spinner" aria-hidden="true"></div>
+              <div>
+                <strong>Updating explanation language...</strong>
+                <p>Translating your document breakdown via Gemini AI.</p>
+              </div>
+            </div>
+            <div id="analysis-error-banner" class="alert-banner alert-error" hidden></div>
+            <div id="analysis-success-banner" class="alert-banner alert-success" hidden></div>
+            <div id="analysis-content"></div>
+          </div>
+
+          <!-- Interactive Chat Panel -->
+          <div class="card chat-panel">
+            <div class="chat-header">
+              <div>
+                <h2>Ask Questions</h2>
+                <p>Replies in <strong id="chat-language-badge">English</strong></p>
+              </div>
+            </div>
+
+            <div class="starter-prompts" id="starter-prompts">
+              <button type="button" class="prompt-chip" data-prompt="Is form mein kya bharna hai?">Is form mein kya bharna hai?</button>
+              <button type="button" class="prompt-chip" data-prompt="Mujhe kaunse documents chahiye?">Mujhe kaunse documents chahiye?</button>
+              <button type="button" class="prompt-chip" data-prompt="Income certificate kya hota hai?">Income certificate kya hota hai?</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+            <div id="chat-error-banner" class="alert-banner alert-error chat-error" hidden></div>
+
+            <form id="chat-form" class="chat-input-form">
+              <input
+                type="text"
+                id="chat-input"
+                placeholder="Ask a question about your form or required documents..."
+                maxlength="1500"
+                autocomplete="off"
+              />
+              <button type="submit" id="chat-send-btn" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SMART CHECKLIST -->
+      <section id="view-checklist" class="view" aria-labelledby="checklist-heading">
+        <div class="page-header page-header-wrap">
+          <div>
+            <h1 id="checklist-heading">Smart Checklist</h1>
+            <p class="page-subtitle" id="checklist-app-subtitle">
+              Personalized document and task checklist generated from your application form.
+            </p>
+          </div>
+          <div class="checklist-header-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-nav="assistant">Back to Assistant</button>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="upload">Analyze Another Form</button>
+          </div>
+        </div>
+
+        <div class="card progress-card">
+          <div class="progress-top">
+            <div>
+              <strong id="checklist-progress-label">0 of 0 completed</strong>
+              <span id="checklist-pending-label" class="muted-text">No tasks yet</span>
+            </div>
+            <span id="checklist-percent" class="progress-percent">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="checklist-progress-track">
+            <div class="progress-fill" id="checklist-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="card checklist-card">
+          <div class="checklist-toolbar">
+            <div class="filter-pills" role="tablist" aria-label="Filter checklist items">
+              <button type="button" class="filter-pill active" data-checklist-filter="all">All</button>
+              <button type="button" class="filter-pill" data-checklist-filter="pending">Pending</button>
+              <button type="button" class="filter-pill" data-checklist-filter="completed">Completed</button>
+            </div>
+          </div>
+
+          <form id="add-checklist-form" class="add-item-form">
+            <input
+              type="text"
+              id="new-checklist-title"
+              placeholder="Add a custom document or task (e.g., Attested Bonafide Certificate)"
+              maxlength="140"
+              required
+            />
+            <input
+              type="text"
+              id="new-checklist-desc"
+              placeholder="Short note (optional)"
+              maxlength="180"
+            />
+            <button type="submit" class="btn btn-primary">Add Item</button>
+          </form>
+
+          <div id="checklist-items-container" class="checklist-items"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: MY APPLICATIONS -->
+      <section id="view-applications" class="view" aria-labelledby="applications-heading">
+        <div class="page-header page-header-wrap">
+          <div>
+            <h1 id="applications-heading">My Applications</h1>
+            <p class="page-subtitle">
+              Saved locally in your browser. Reopen any application to review explanations, ask questions, or update your checklist.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" data-nav="upload">+ Start New Application</button>
+        </div>
+
+        <div class="card applications-toolbar">
+          <div class="filter-pills" id="app-category-filters">
+            <button type="button" class="filter-pill active" data-app-filter="All">All Categories</button>
+            <button type="button" class="filter-pill" data-app-filter="Scholarship Forms">Scholarship Forms</button>
+            <button type="button" class="filter-pill" data-app-filter="College Admission">College Admission</button>
+            <button type="button" class="filter-pill" data-app-filter="Government Forms">Government Forms</button>
+          </div>
+        </div>
+
+        <div id="applications-list" class="applications-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/storage.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
