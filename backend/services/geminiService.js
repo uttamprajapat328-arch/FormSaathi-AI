@@ -8,6 +8,16 @@ const FALLBACK_MODELS = [
   'gemini-3-flash-preview',
   'gemini-flash-lite-latest',
 ];
+const MAX_CHAT_HISTORY_ITEMS = 8;
+const MAX_CHAT_ITEM_CHARS = 2000;
+
+function getRequestTimeoutMs() {
+  const parsed = Number(process.env.GEMINI_TIMEOUT_MS);
+  if (Number.isFinite(parsed) && parsed >= 5000 && parsed <= 120000) {
+    return parsed;
+  }
+  return 30000;
+}
 
 function getModelName() {
   return (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
@@ -25,17 +35,31 @@ function isRetryableModelError(error) {
     status === 404 ||
     status === 503 ||
     status === 504 ||
-    /UNAVAILABLE|DEADLINE_EXCEEDED|no longer available|not found|high demand/i.test(msg)
+    error?.name === 'AbortError' ||
+    /UNAVAILABLE|DEADLINE_EXCEEDED|ETIMEDOUT|ECONNRESET|timeout|no longer available|not found|high demand/i.test(
+      msg
+    )
   );
 }
 
 async function generateWithFallback(ai, requestBuilder) {
   const candidates = getCandidateModels();
+  const timeoutMs = getRequestTimeoutMs();
   let lastError = null;
 
   for (const model of candidates) {
     try {
-      const response = await ai.models.generateContent(requestBuilder(model));
+      const request = requestBuilder(model);
+      const existingConfig = request.config || {};
+      const existingHttpOptions = existingConfig.httpOptions || {};
+      request.config = {
+        ...existingConfig,
+        httpOptions: {
+          ...existingHttpOptions,
+          timeout: existingHttpOptions.timeout || timeoutMs,
+        },
+      };
+      const response = await ai.models.generateContent(request);
       return { response, modelUsed: model };
     } catch (error) {
       lastError = error;
@@ -87,9 +111,35 @@ function getLanguageInstruction(language) {
 }
 
 function sanitizeErrorText(text) {
-  return String(text || '')
+  let clean = String(text || '');
+  const activeKey = getApiKey();
+  if (activeKey) {
+    clean = clean.split(activeKey).join('[REDACTED]');
+  }
+  return clean
     .replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED]')
-    .replace(/key=[0-9A-Za-z_-]+/gi, 'key=[REDACTED]');
+    .replace(/AQ\.[0-9A-Za-z_.-]+/g, '[REDACTED]')
+    .replace(/(x-goog-api-key\s*[:=]\s*)[^\s"',;]+/gi, '$1[REDACTED]')
+    .replace(/([?&]key=)[^&\s"']+/gi, '$1[REDACTED]')
+    .replace(/(key=)[^&\s"']+/gi, '$1[REDACTED]');
+}
+
+function sanitizeChatHistory(chatHistory) {
+  if (!Array.isArray(chatHistory)) return [];
+  return chatHistory
+    .filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        (item.role === 'user' || item.role === 'assistant') &&
+        typeof item.text === 'string' &&
+        item.text.trim().length > 0
+    )
+    .slice(-MAX_CHAT_HISTORY_ITEMS)
+    .map((item) => ({
+      role: item.role,
+      text: item.text.trim().slice(0, MAX_CHAT_ITEM_CHARS),
+    }));
 }
 
 function mapGeminiError(error) {
@@ -351,7 +401,7 @@ async function answerDocumentQuestion({
       )
     : 'No document has been uploaded yet for this session. Tell the user gently to upload their PDF or image form in the Document Upload tab for document-specific answers, while still answering general terminology questions honestly without inventing official rules.';
 
-  const recentHistory = Array.isArray(chatHistory) ? chatHistory.slice(-8) : [];
+  const recentHistory = sanitizeChatHistory(chatHistory);
   const contents = [
     {
       role: 'user',
@@ -466,6 +516,8 @@ module.exports = {
   SUPPORTED_LANGUAGES,
   getModelName,
   isGeminiConfigured,
+  sanitizeErrorText,
+  sanitizeChatHistory,
   analyzeDocument,
   answerDocumentQuestion,
   localizeAnalysis,

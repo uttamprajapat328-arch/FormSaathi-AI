@@ -6,6 +6,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const aiRoutes = require('./routes/aiRoutes');
 const { cleanupStaleUploads } = require('./middleware/upload');
+const { sanitizeErrorText } = require('./services/geminiService');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -30,9 +31,10 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, _req, res, _next) => {
-  console.error('Unhandled server error:', err?.message || 'Unknown error');
+  const safeMessage = sanitizeErrorText(err?.message || 'Internal server error.');
+  console.error('Unhandled server error:', safeMessage);
   res.status(err.statusCode || 500).json({
-    error: err.message || 'Internal server error.',
+    error: safeMessage,
   });
 });
 

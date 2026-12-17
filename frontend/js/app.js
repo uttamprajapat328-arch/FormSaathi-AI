@@ -118,6 +118,13 @@
     renderSidebarActiveApp();
     if (state.currentView === 'dashboard') {
       renderRecentApplications();
+    } else if (state.currentView === 'upload') {
+      if (!state.isUploading) {
+        $('#upload-status-box').hidden = true;
+        $('#upload-error-box').hidden = true;
+        $('#upload-success-box').hidden = true;
+        $('#analyze-submit-btn').disabled = !state.selectedFile;
+      }
     } else if (state.currentView === 'assistant') {
       renderAssistantView();
     } else if (state.currentView === 'checklist') {

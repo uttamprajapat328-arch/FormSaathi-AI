@@ -9,6 +9,7 @@ const {
   SUPPORTED_LANGUAGES,
   getModelName,
   isGeminiConfigured,
+  sanitizeChatHistory,
   analyzeDocument,
   answerDocumentQuestion,
   localizeAnalysis,
@@ -100,6 +101,14 @@ router.post('/chat', async (req, res) => {
     });
   }
 
+  if (chatHistory !== undefined && !Array.isArray(chatHistory)) {
+    return res.status(400).json({
+      error: 'Invalid chatHistory format. Expected an array.',
+    });
+  }
+
+  const sanitizedHistory = sanitizeChatHistory(chatHistory);
+
   try {
     const result = await answerDocumentQuestion({
       question: question.trim(),
@@ -107,7 +116,7 @@ router.post('/chat', async (req, res) => {
       category,
       applicationName,
       analysis,
-      chatHistory,
+      chatHistory: sanitizedHistory,
     });
 
     return res.json(result);
