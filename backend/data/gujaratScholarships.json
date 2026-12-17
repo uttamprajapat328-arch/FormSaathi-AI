@@ -18,7 +18,8 @@
       "maxAnnualIncomeInr": 600000,
       "minClass12Percentile": 80,
       "minClass10Percentile": 80,
-      "minDiplomaPercent": 65
+      "minDiplomaPercent": 65,
+      "renewalRequiresManualVerification": true
     },
     "requiredDocuments": [
       "Gujarat Domicile / Residence Proof",
@@ -53,7 +54,8 @@
       "maxAnnualIncomeInr": 450000,
       "minClass12Percentile": null,
       "minClass10Percentile": null,
-      "minDiplomaPercent": null
+      "minDiplomaPercent": null,
+      "requiresManualTargetGroupCheck": true
     },
     "requiredDocuments": [
       "Gujarat Domicile / Residence Proof",
@@ -61,10 +63,10 @@
       "Class 10th / 12th or Diploma Mark Sheets",
       "College Admission Proof & Fee Receipt",
       "Student Bank Passbook Copy",
-      "Supporting Category / Special Need Certificate (if applying under reserved/priority guidelines)"
+      "Supporting Priority / Vulnerable Category Certificate (e.g., orphan, widow's child, or specified scheme proof)"
     ],
     "unavailableInfo": [
-      "Selection depends on state merit list (~2,500 seats) and specific scheme guidelines (e.g., orphans, children of widows, or economically weaker categories) — exact current-year cutoffs and deadlines are unavailable here; check scholarships.gujarat.gov.in."
+      "CMSS targets specific priority/vulnerable groups (such as orphans, children of widows/divorced women, children of martyrs, or E-Shram-listed low-income families) and selects ~2,500 merit-list applicants (~60% / scheme cutoff). Verify target-group eligibility and live deadlines on scholarships.gujarat.gov.in."
     ]
   },
   {
@@ -83,9 +85,11 @@
       "allowedCourseLevels": ["Diploma", "Undergraduate Degree", "Diploma-to-Degree (D2D)", "Postgraduate"],
       "requiresTechnicalAicte": false,
       "maxAnnualIncomeInr": 250000,
+      "extendedSlabMaxInr": 600000,
       "minClass12Percentile": null,
       "minClass10Percentile": null,
-      "minDiplomaPercent": null
+      "minDiplomaPercent": null,
+      "renewalRequiresManualVerification": true
     },
     "requiredDocuments": [
       "Valid Gujarat Caste Certificate (SC / ST / SEBC-OBC)",
@@ -96,7 +100,7 @@
       "Aadhaar-seeded Bank Account Details"
     ],
     "unavailableInfo": [
-      "Standard GoI/State Post-Matric ceiling is Rs. 2,50,000, but certain SC/ST girl-student or professional sub-schemes allow higher slabs (up to Rs. 6,00,000 or fee exceptions). Exact sub-scheme codes and live deadlines are unavailable — check your profile on digitalgujarat.gov.in."
+      "Standard GoI/State Post-Matric ceiling is Rs. 2,50,000, while certain SC/ST girl-student or professional sub-schemes allow higher slabs (up to Rs. 6,00,000 or fee exemptions). Exact sub-scheme codes, attendance rules, and live deadlines are unavailable — check digitalgujarat.gov.in."
     ]
   },
   {
@@ -113,21 +117,23 @@
       "allowedCategories": ["General / Open", "EWS", "SEBC / OBC", "SC", "ST"],
       "allowedGenders": ["Female", "Male", "Other"],
       "allowedCourseLevels": ["Undergraduate Degree", "Postgraduate"],
+      "freshOnlyUndergraduate": true,
       "requiresTechnicalAicte": false,
       "maxAnnualIncomeInr": 450000,
       "minClass12Percentile": 80,
       "minClass10Percentile": null,
-      "minDiplomaPercent": null
+      "minDiplomaPercent": null,
+      "renewalRequiresManualVerification": true
     },
     "requiredDocuments": [
       "Class 12th Board Mark Sheet (proving above 80th percentile in stream)",
-      "Family Income Certificate (<= Rs. 4,50,000 per annum)",
+      "Family Income Certificate (<= Rs. 4,50,000 per annum for fresh applicants)",
       "College / University Regular Course Bonafide Verification",
       "Aadhaar-linked Bank Account Details",
       "OTR (One Time Registration) on National Scholarship Portal"
     ],
     "unavailableInfo": [
-      "Fresh applications require regular (non-diploma, non-correspondence) degree admission and NSP state quota merit selection. Current academic session deadlines are unavailable — check scholarships.gov.in."
+      "Fresh applications require 1st-year regular (non-diploma, non-correspondence) Undergraduate admission and NSP state quota merit selection; Postgraduate coverage applies only to existing renewals. Live session dates are unavailable — check scholarships.gov.in."
     ]
   },
   {
@@ -161,7 +167,7 @@
       "Aadhaar-seeded Bank Account Details"
     ],
     "unavailableInfo": [
-      "Limited to a maximum of two girl children per family and only AICTE-approved technical courses (not general BA/BCom/BSc). Current academic cycle deadlines are unavailable — verify on scholarships.gov.in."
+      "Limited to a maximum of two girl children per family and only AICTE-approved technical courses (not general BA/BCom/BSc), with no other government scholarship availed. Current academic cycle deadlines are unavailable — verify on scholarships.gov.in."
     ]
   }
 ]
